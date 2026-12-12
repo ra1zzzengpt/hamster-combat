@@ -160,7 +160,8 @@ impl App {
         }
         {
             let mut m = self.market.borrow_mut();
-            if m.tick % 20 == 0 {
+            // One price update per second (the ticker runs at 10 Hz).
+            if m.tick % 10 == 0 {
                 m.step();
             }
         }
@@ -234,6 +235,9 @@ pub fn setup_css() {
     .num-black { background-color: #17141f; color: #ffffff; border-radius: 6px; font-weight: 700; }
     .num-green { background-color: #166534; color: #ffffff; border-radius: 6px; font-weight: 700; }
     .num-red:checked, .num-black:checked, .num-green:checked, .bet-btn:checked { background-color: #7c3aed; color: #ffffff; }
+    .coin-chip { background-color: #1f1a33; border-radius: 8px; padding: 4px 10px; font-weight: 700; font-size: 12px; color: #e5e0f5; }
+    .coin-chip:checked { background-color: #7c3aed; color: #ffffff; }
+    .delta { font-weight: 700; font-size: 13px; }
     "#;
 
     let provider = gtk4::CssProvider::new();

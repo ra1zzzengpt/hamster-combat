@@ -1,7 +1,13 @@
 //! Crypto market simulation for the exchange screen.
 
 use rand::Rng;
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
+
+/// Number of price samples kept per coin (one sample per second).
+pub const HISTORY_LEN: usize = 180;
+/// How many samples are pre-generated when the game starts, so charts are not
+/// empty on the first launch.
+const SEED_LEN: usize = 120;
 
 #[derive(Clone, Copy, Debug)]
 pub struct CryptoDef {
@@ -61,9 +67,10 @@ pub const CRYPTOS: &[CryptoDef] = &[
 
 pub struct Market {
     pub prices: HashMap<String, f64>,
-    pub last: HashMap<String, f64>,
     pub base: HashMap<String, f64>,
     pub volatility: HashMap<String, f64>,
+    /// Recent price history per coin, oldest first.
+    pub history: HashMap<String, VecDeque<f64>>,
     pub tick: u64,
 }
 
@@ -72,20 +79,33 @@ impl Market {
         let mut prices = HashMap::new();
         let mut base = HashMap::new();
         let mut volatility = HashMap::new();
-        let mut last = HashMap::new();
+        let mut history = HashMap::new();
         let mut rng = rand::thread_rng();
         for c in CRYPTOS {
             let p = c.base_price * (1.0 + rng.gen_range(-0.06..0.06));
             prices.insert(c.id.to_string(), p);
-            last.insert(c.id.to_string(), p);
             base.insert(c.id.to_string(), c.base_price);
             volatility.insert(c.id.to_string(), c.volatility);
+
+            // Walk backwards from the current price so the chart is populated
+            // (and ends at the live price) on the very first frame.
+            let mut samples = VecDeque::with_capacity(HISTORY_LEN);
+            let mut v = p;
+            let mut seed = Vec::with_capacity(SEED_LEN);
+            for _ in 0..SEED_LEN {
+                seed.push(v);
+                v /= 1.0 + rng.gen_range(-c.volatility..c.volatility) * 0.65;
+            }
+            for v in seed.into_iter().rev() {
+                samples.push_back(v);
+            }
+            history.insert(c.id.to_string(), samples);
         }
         Market {
             prices,
-            last,
             base,
             volatility,
+            history,
             tick: 0,
         }
     }
@@ -108,8 +128,12 @@ impl Market {
                 0.0
             };
             let new = (old * (1.0 + drift) + revert + old * jump).max(0.00001);
-            self.last.insert(id.clone(), old);
-            self.prices.insert(id, new);
+            self.prices.insert(id.clone(), new);
+            let h = self.history.entry(id).or_default();
+            h.push_back(new);
+            while h.len() > HISTORY_LEN {
+                h.pop_front();
+            }
         }
     }
 
@@ -117,15 +141,21 @@ impl Market {
         *self.prices.get(id).unwrap_or(&0.0)
     }
 
-    /// Change since the previous tick, in percent.
-    pub fn delta_pct(&self, id: &str) -> f64 {
-        let new = self.price(id);
-        let old = *self.last.get(id).unwrap_or(&new);
-        if old <= 0.0 {
-            0.0
-        } else {
-            (new - old) / old * 100.0
+    /// Price samples for a coin (oldest first), if known.
+    pub fn history(&self, id: &str) -> Option<&VecDeque<f64>> {
+        self.history.get(id)
+    }
+
+    /// Change over the whole visible history window, in percent.
+    pub fn history_change_pct(&self, id: &str) -> f64 {
+        if let Some(h) = self.history.get(id) {
+            if let (Some(first), Some(last)) = (h.front(), h.back()) {
+                if *first > 0.0 {
+                    return (last - first) / first * 100.0;
+                }
+            }
         }
+        0.0
     }
 }
 

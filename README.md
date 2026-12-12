@@ -23,7 +23,9 @@ casino and trade crypto on the exchange. The whole interface is in English.
     number bets.
   - Animated slot reels with a payout table.
 - **Exchange** — buy/sell Bitcoin, Ethereum, Toncoin, Dogecoin and Solana with
-  HMSTR. Prices move every few seconds; sell at the right time to profit.
+  HMSTR. Prices update every second; the selected coin gets a live chart with
+  high/low markers, and every coin has its own sparkline. Sell at the right
+  time to profit.
 - **Encrypted saves** — AES-256-GCM, stored in
   `$XDG_DATA_HOME/hamster-combat-4/save.bin` (usually
   `~/.local/share/hamster-combat-4/save.bin`). The key is derived from a fixed

@@ -476,24 +476,31 @@ fn draw_wheel(cr: &Context, w: f64, h: f64, rot: f64) {
         cr.move_to(-ext.width() / 2.0, ext.height() / 2.0);
         cr.show_text(&text);
         cr.restore();
+        // show_text leaves a current point behind; drop the path so the next
+        // shape (rim/hub/pointer) does not get a stray radial line attached.
+        cr.new_path();
     }
 
     // golden rim
+    cr.new_path();
     cr.set_source_rgb(0.98, 0.84, 0.26);
     cr.set_line_width(5.0);
     cr.arc(cx, cy, r, 0.0, TAU);
     cr.stroke();
 
     // hub
+    cr.new_path();
     cr.set_source_rgb(0.12, 0.09, 0.20);
     cr.arc(cx, cy, r * 0.18, 0.0, TAU);
     cr.fill();
+    cr.new_path();
     cr.set_source_rgb(0.98, 0.84, 0.26);
     cr.set_line_width(3.0);
     cr.arc(cx, cy, r * 0.18, 0.0, TAU);
     cr.stroke();
 
     // pointer
+    cr.new_path();
     cr.set_source_rgb(1.0, 1.0, 1.0);
     cr.move_to(cx, cy - r - 4.0);
     cr.line_to(cx - 11.0, cy - r + 16.0);
